@@ -321,12 +321,8 @@ document.getElementById("menuRefreshBtn").addEventListener("click", () => { docu
 document.getElementById("syncPill").addEventListener("click", uxSyncNow);
 document.getElementById("menuKeyBtn").addEventListener("click", () => {
   document.getElementById("menu").classList.remove("open");
-  const v = prompt("合言葉(家計簿・じぶんノートと同じ)。リンクを貼ってもOK");
-  if (!v) return;
-  const m = v.match(/[#&]k=([^&\s]+)/);
-  const key = m ? decodeURIComponent(m[1]) : v.trim();
-  try { localStorage.setItem("shukatsu:key", key); } catch {}
-  location.reload();
+  // 合言葉は全アプリ共通の入力画面(aikotoba.js)で入れる。入ったら読み込み直す
+  if (window.Aikotoba) window.Aikotoba.relogin({ app: "就活" });
 });
 document.getElementById("menuVer").textContent = "版 " + UX_VER;
 document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => {

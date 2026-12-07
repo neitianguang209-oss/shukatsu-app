@@ -715,6 +715,7 @@
     transform: translateX(-50%) translateY(0);
   }
 </style>
+  <script src="aikotoba.js" data-app="就活" data-off="shukatsu:key"></script>
 </head>
 <body>
 <div id="authGate" style="position:fixed;inset:0;z-index:9999;background:#f6f7fb;display:none;align-items:center;justify-content:center;flex-direction:column;gap:18px;padding:24px;text-align:center;font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Hiragino Sans','Noto Sans JP',sans-serif;">
@@ -726,8 +727,7 @@
   <div style="font-size:20px;font-weight:800;color:#1f2430;">就活選考管理</div>
   <div id="authMsg" style="font-size:13px;color:#6b7280;max-width:290px;line-height:1.7;">データを読み込んでいます...</div>
   <form id="keyForm" style="display:flex;flex-direction:column;gap:10px;width:100%;max-width:290px;">
-    <input type="password" id="gateKeyInput" placeholder="合言葉（リンクを貼ってもOK）" autocomplete="current-password" autocapitalize="off" spellcheck="false" style="font-size:16px;padding:12px;border:1px solid #dadce0;border-radius:10px;">
-    <button type="submit" style="background:#4f46e5;color:#fff;border:0;border-radius:10px;padding:12px;font-size:15px;font-weight:700;cursor:pointer;">つなぐ</button>
+    <button type="submit" style="background:#4f46e5;color:#fff;border:0;border-radius:10px;padding:12px;font-size:15px;font-weight:700;cursor:pointer;">合言葉を入れる</button>
   </form>
   <div id="authError" style="font-size:12px;color:#dc2626;display:none;max-width:290px;"></div>
 </div>
@@ -4015,7 +4015,6 @@
     const overlay = document.getElementById("syncOverlay");
     const errEl = document.getElementById("authError");
     const form = document.getElementById("keyForm");
-    const input = document.getElementById("gateKeyInput");
     const msg = document.getElementById("authMsg");
 
     if (!sb) {
@@ -4026,22 +4025,19 @@
     function showGate(text) { if (text) msg.textContent = text; gate.style.display = "flex"; }
     function hideGate() { gate.style.display = "none"; }
 
+    // 合言葉は全アプリ共通の入力画面(aikotoba.js)で入れる
     const askKey = (wrong) => {
       overlay.style.display = "none";
-      errEl.style.display = wrong ? "block" : "none";
-      errEl.textContent = wrong ? "合言葉がちがうようです。もう一度入れてください。" : "";
-      showGate("家計簿・じぶんノートと同じ合言葉を、この端末で1回だけ入れてください。");
+      errEl.style.display = "none";
+      showGate("どのアプリとも同じ合言葉を、この端末で1回だけ入れてください。");
+      if (!window.Aikotoba) return;
+      window.Aikotoba.ask({ app: "就活", wrong }).then((k) => {
+        if (!k) return;
+        try { localStorage.removeItem("shukatsu:key"); } catch (e) {}
+        onSession({ user: { id: LOCAL_USER_ID, email: "" } }).then(() => { if (booted && typeof plusLoad === "function") plusLoad(); });
+      });
     };
-    form.addEventListener("submit", (ev) => {
-      ev.preventDefault();
-      let v = input.value.trim();
-      const m = v.match(/[#&]k=([^&\s]+)/);
-      if (m) { try { v = decodeURIComponent(m[1]); } catch (e) { v = m[1]; } }
-      if (!v) return;
-      try { localStorage.setItem("shukatsu:key", v); } catch (e) {}
-      input.value = "";
-      onSession({ user: { id: LOCAL_USER_ID, email: "" } }).then(() => { if (booted && typeof plusLoad === "function") plusLoad(); });
-    });
+    form.addEventListener("submit", (ev) => { ev.preventDefault(); askKey(false); });
     let booting = false;
     async function onSession(session) {
       if (session && session.user) {
@@ -4112,8 +4108,8 @@
   })();
 </script>
 <script src="company-search.js?v=20261127"></script>
-<script src="shukatsu-plus.js?v=20261207"></script>
+<script src="shukatsu-plus.js?v=20261207b"></script>
 <script src="es-builder.js?v=20261127"></script>
-<script src="shukatsu-ux.js?v=20261207"></script>
+<script src="shukatsu-ux.js?v=20261207b"></script>
 </body>
 </html>

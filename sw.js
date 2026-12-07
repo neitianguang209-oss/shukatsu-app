@@ -1,6 +1,6 @@
 // 就活アプリ:電波がないときでも開けるように、画面の部品を控えておく。
 // いつもネットを先に見て(新しい版がすぐ出る)、つながらないときだけ控えを出す。データ(Supabase)は控えない。
-const CACHE = "shukatsu-shell-v1";
+const CACHE = "shukatsu-shell-v2";
 self.addEventListener("install", ev => { self.skipWaiting(); });
 self.addEventListener("activate", ev => {
   ev.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));

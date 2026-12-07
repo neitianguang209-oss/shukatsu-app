@@ -450,12 +450,10 @@ async function plusBlock(args, declineEntryId) {
 function plusKeyBannerHtml() {
   return `<div class="plus-panel plus-keybox">
     <div class="plus-panel-head">ES・記録を見るには合言葉が必要です</div>
-    <div class="plus-muted">じぶんノートと同じ合言葉です。</div>
+    <div class="plus-muted">どのアプリとも同じ合言葉です。</div>
     <div style="display:flex;gap:6px;margin-top:8px;">
-      <input type="password" class="plus-key-input" placeholder="合言葉" style="flex:1;min-width:0;" autocomplete="current-password" autocapitalize="off">
-      <button id="plusKeySave">開く</button>
+      <button id="plusKeySave">合言葉を入れる</button>
     </div>
-    ${plusKeyWrong ? '<div style="color:#b4402f;font-size:12px;margin-top:6px;">合言葉がちがうようです。もう一度入れてください。</div>' : ""}
   </div>`;
 }
 
@@ -1154,12 +1152,12 @@ function plusOpenBuilder(company, entryId, program, esRows) {
       return;
     }
     if (t.id === "plusKeySave") {
-      // 同じ欄が画面のあちこちに出るので、押したボタンの隣の欄を読む
-      const box = t.parentElement.querySelector(".plus-key-input");
-      const v = box ? box.value.trim() : "";
-      if (!v) { showToast("合言葉を入れてください"); return; }
+      // 合言葉は全アプリ共通の入力画面(aikotoba.js)で入れる
+      const k = window.Aikotoba ? await window.Aikotoba.ask({ app: "就活", wrong: plusKeyWrong }) : "";
+      if (!k) return;
+      try { localStorage.removeItem(PLUS_KEY_STORE); } catch {}
       t.textContent = "確かめています…"; t.disabled = true;
-      plusStore.set(PLUS_KEY_STORE, v); plusError = ""; plusKeyWrong = false; plusLoad();
+      plusError = ""; plusKeyWrong = false; plusLoad();
       return;
     }
     if (t.id === "plusLogAdd") {
