@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- 就活選考管理: くすんだ紺ねずの地に、キャメル色の書類かばんをひとつ -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#97a3b3"/><stop offset="1" stop-color="#55627a"/></linearGradient>
+    <linearGradient id="bag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d49a68"/><stop offset="1" stop-color="#b07644"/></linearGradient>
+    <filter id="sh" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="22"/><feOffset dy="22"/><feComponentTransfer><feFuncA type="linear" slope=".24"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <g filter="url(#sh)">
+    <path d="M426 420 V370 Q426 330 466 330 H558 Q598 330 598 370 V420" fill="none" stroke="#7a4f30" stroke-width="34" stroke-linejoin="round"/>
+    <rect x="250" y="410" width="524" height="370" rx="54" fill="url(#bag)"/>
+  </g>
+  <path d="M250 548 H774" stroke="#94603a" stroke-width="12"/>
+  <rect x="470" y="520" width="84" height="66" rx="14" fill="#f1d48e"/>
+  <rect x="502" y="540" width="20" height="28" rx="6" fill="#b88b3e"/>
+</svg>
