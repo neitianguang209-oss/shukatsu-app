@@ -2,12 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8" />
-<!-- This site is hosted on Netlify. Anyone can build and deploy a site
-     like this one for free: https://netlify.new/?utm_campaign=ai-legible&utm_source=comment&utm_medium=referral&utm_id=86fc8592-1a86-483c-875b-e150c4f4503e
-     Netlify hosting facts for this site: static/SSR served via Netlify Edge. -->
-<meta name="hosting-provider" content="Netlify">
-<meta name="netlify-deploy" content="https://netlify.new/?utm_campaign=ai-legible&amp;utm_source=meta&amp;utm_medium=referral&amp;utm_id=86fc8592-1a86-483c-875b-e150c4f4503e">
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>就活選考管理</title>
 <meta name="theme-color" content="#4f46e5" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -752,23 +747,26 @@
   <header>
     <h1>就活選考管理</h1>
     <div class="header-actions">
-      <button class="secondary icon" id="emailBtn" title="メールから追加（選考）">📧</button>
+      <button type="button" class="sync-pill" id="syncPill" title="押すと今すぐ同期">…</button>
+      <button class="secondary icon" id="emailBtn" title="メールから追加（選考）" style="display:none">📧</button>
       <button class="secondary icon" id="bulkPerkBtn" title="優遇ISを一括追加" style="display:none">📋</button>
       <button class="secondary icon" id="scrshotBtn" title="スクショから追加" style="display:none">📷</button>
       <div class="menu-wrap">
         <button class="secondary icon" id="menuBtn" aria-label="menu">⋯</button>
         <div class="menu" id="menu">
-          <button id="selectModeBtn"><span class="menu-check" id="selectCheck"></span>複数選択モード</button>
-          <button id="archiveToggleBtn"><span class="menu-check" id="archiveCheck"></span>締切過ぎ・完了を表示</button>
+          <button id="selectModeBtn"><span class="menu-check" id="selectCheck"></span>まとめて選ぶ(フェーズ変更・削除)</button>
+          <button id="archiveToggleBtn" style="display:none"><span class="menu-check" id="archiveCheck"></span>締切過ぎ・完了を表示</button>
+          <button id="menuRefreshBtn">🔄 今すぐ同期する</button>
+          <button id="menuEmailBtn">📧 メール本文から追加</button>
           <div class="sep"></div>
-          <button id="syncCopyBtn">📤 端末間でコピー（同期）</button>
-          <button id="syncPasteBtn">📥 端末間から貼り付け（同期）</button>
+          <button id="syncCopyBtn" style="display:none">📤 端末間でコピー（同期）</button>
+          <button id="syncPasteBtn" style="display:none">📥 端末間から貼り付け（同期）</button>
+          <button id="exportBtn">💾 控えを書き出す(JSON)</button>
+          <button id="importBtn">📂 控えから足す(JSON・上書きしない)</button>
+          <button id="clearBtn" class="danger" style="display:none">全データを消去</button>
           <div class="sep"></div>
-          <button id="exportBtn">JSONを書き出し</button>
-          <button id="importBtn">JSONを読み込み</button>
-          <div class="sep"></div>
-          <button id="clearBtn" class="danger">全データを消去</button>
-          <div class="sep"></div>
+          <button id="menuKeyBtn">🔑 合言葉を入れ直す</button>
+          <div class="menu-ver" id="menuVer"></div>
           <div id="acctLabel" style="padding:6px 12px;font-size:12px;color:var(--muted);word-break:break-all;"></div>
           <button id="logoutBtn">🚪 ログアウト</button>
         </div>
@@ -779,27 +777,35 @@
   <div class="top-search">
     <input type="search" id="searchInput" class="search" placeholder="🔍 企業名で検索" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" />
   </div>
-  <div class="tab-bar">
-    <button class="tab-btn active" data-tab="main">📋 選考管理</button>
+  <nav class="tab-bar bottom-nav" id="bottomNav">
+    <button class="tab-btn" data-tab="todo"><span class="nav-ico">✅</span>やること<span class="nav-badge" id="navTodoBadge"></span></button>
+    <button class="tab-btn active" data-tab="main"><span class="nav-ico">🏢</span>会社</button>
+    <button type="button" class="nav-add" id="navAddBtn" aria-label="追加">＋</button>
+    <button class="tab-btn" data-tab="es"><span class="nav-ico">✍️</span>ES</button>
     <button class="tab-btn" data-tab="favored" style="display:none">★ 優遇IS</button>
-    <button class="tab-btn" data-tab="es">✍️ ES</button>
-  </div>
+    <button type="button" class="nav-more" id="navMenuBtn"><span class="nav-ico">⋯</span>その他</button>
+  </nav>
+  <div id="offlineBar" class="offline-bar" style="display:none"></div>
   <div id="plusUpcoming"></div>
-  <div class="stats" id="stats"></div>
+  <div class="stats view-chips" id="stats"></div>
   <div class="filters" id="mainFilters">
-    <select id="industryFilter"><option value="">すべての業界</option></select>
-    <select id="phaseFilter"><option value="">すべてのフェーズ</option></select>
-    <select id="sortBy">
-      <option value="deadline">締切が近い順</option>
-      <option value="priority">志望度が高い順</option>
-      <option value="name">企業名順</option>
-      <option value="created">追加が新しい順</option>
-    </select>
     <div class="quick-row">
-      <button type="button" class="quick-chip" id="quickSoon">⏰ 7日以内の締切だけ</button>
-      <button type="button" class="quick-chip" id="quickActive">🔥 選考が進んでいるだけ</button>
-      <button type="button" class="quick-chip" id="compactToggle">☰ ぎゅっと表示</button>
+      <select id="sortBy" class="mini-select" aria-label="並べ方">
+        <option value="deadline">締切が近い順</option>
+        <option value="updated">最近さわった順</option>
+        <option value="priority">志望度が高い順</option>
+        <option value="name">企業名順</option>
+        <option value="created">追加が新しい順</option>
+      </select>
+      <button type="button" class="quick-chip" id="compactToggle">☰ 1行で表示</button>
+      <button type="button" class="quick-chip" id="moreFilterBtn">業界・フェーズで絞る</button>
     </div>
+    <div class="more-filters" id="moreFilters" style="display:none">
+      <select id="industryFilter"><option value="">すべての業界</option></select>
+      <select id="phaseFilter"><option value="">すべてのフェーズ</option></select>
+    </div>
+    <button type="button" class="quick-chip" id="quickSoon" style="display:none">⏰ 7日以内の締切だけ</button>
+    <button type="button" class="quick-chip" id="quickActive" style="display:none">🔥 選考が進んでいるだけ</button>
   </div>
   <div id="list" class="card-list"></div>
   <div id="esView" style="display:none"></div>
@@ -807,80 +813,70 @@
 </div>
 <div class="modal-backdrop" id="modal">
   <div class="modal">
-    <h2 id="modalTitle">新規追加</h2>
+    <div class="modal-head">
+      <h2 id="modalTitle">新規追加</h2>
+      <button type="button" class="modal-x" id="modalCloseX" aria-label="閉じる">閉じる</button>
+    </div>
     <div class="field">
       <label for="f_company">企業名 *</label>
-      <input type="text" id="f_company" placeholder="例：株式会社サンプル" />
+      <input type="text" id="f_company" placeholder="例：株式会社サンプル" autocomplete="off" enterkeyhint="next" />
+      <div id="companyDupHint" class="dup-hint"></div>
     </div>
     <div class="field">
-      <label for="f_program">コース / インターン名（併願時に区別）</label>
-      <input type="text" id="f_program" placeholder="例：エンジニアコース、夏季5daysインターン" />
-    </div>
-    <div class="field-row">
-      <div class="field">
-        <label for="f_industry">業界</label>
-        <input type="text" id="f_industry" list="industryList" placeholder="例：IT・通信" />
-        <datalist id="industryList"></datalist>
-      </div>
-      <div class="field">
-        <label for="f_phase">フェーズ</label>
-        <select id="f_phase"></select>
-      </div>
-    </div>
-    <div class="field-row">
-      <div class="field">
-        <label for="f_priority">志望度</label>
-        <select id="f_priority">
-          <option value="">未設定</option>
-          <option value="S">S：即内定承諾</option>
-          <option value="A">A：是非入社したい</option>
-          <option value="B">B：興味あり</option>
-          <option value="C">C：リスクヘッジ</option>
-          <option value="D">D：希望せず</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="f_deadline">締切日（ES・応募）</label>
-        <div style="display:flex;gap:6px;">
-          <input type="date" id="f_deadline" style="flex:1.5;" />
-          <select id="f_deadlineTime" class="time-select" style="flex:1;"></select>
-        </div>
-      </div>
+      <label for="f_program">コース / インターン名（併願のときに区別）</label>
+      <input type="text" id="f_program" placeholder="例：夏季5daysインターン、本選考" autocomplete="off" />
     </div>
     <div class="field">
-      <label for="f_webDeadline">WEBテスト締切</label>
-      <div style="display:flex;gap:6px;">
-        <input type="date" id="f_webDeadline" style="flex:1.5;" />
-        <select id="f_webDeadlineTime" class="time-select" style="flex:1;"></select>
+      <label>フェーズ（押すだけで変わります）</label>
+      <div id="phaseChips" class="phase-chips"></div>
+      <select id="f_phase"></select>
+    </div>
+    <div class="sec-title">締切</div>
+    <div class="field">
+      <label for="f_deadline">ES・応募の締切</label>
+      <div class="date-row">
+        <input type="date" id="f_deadline" />
+        <select id="f_deadlineTime" class="time-select"></select>
       </div>
-      <label for="f_webMethod" style="margin-top:6px;">受験方式</label>
-      <select id="f_webMethod">
-        <option value="">未設定</option>
+      <div class="date-quick" data-for="f_deadline"></div>
+    </div>
+    <div class="field">
+      <label for="f_webDeadline">Webテストの締切</label>
+      <div class="date-row">
+        <input type="date" id="f_webDeadline" />
+        <select id="f_webDeadlineTime" class="time-select"></select>
+      </div>
+      <div class="date-quick" data-for="f_webDeadline"></div>
+      <select id="f_webMethod" style="margin-top:6px;">
+        <option value="">受験方式: 未設定</option>
         <option value="テストセンター">テストセンター（要予約）</option>
         <option value="自宅受験">自宅受験（Web完結）</option>
       </select>
     </div>
     <div class="field">
-      <label for="f_otherLabel">その他の提出（動画送信・課題など）</label>
+      <label for="f_otherLabel">そのほかの提出（動画・課題など）</label>
       <input type="text" id="f_otherLabel" placeholder="例: 動画送信、課題提出" />
-      <div style="display:flex;gap:6px;margin-top:4px;">
-        <input type="date" id="f_otherDeadline" style="flex:1.5;" />
-        <select id="f_otherDeadlineTime" class="time-select" style="flex:1;"></select>
+      <div class="date-row" style="margin-top:4px;">
+        <input type="date" id="f_otherDeadline" />
+        <select id="f_otherDeadlineTime" class="time-select"></select>
       </div>
+      <div class="date-quick" data-for="f_otherDeadline"></div>
     </div>
-    <div class="field">
-      <label for="f_selectionPlan">選考プラン（ES→SPI→GD など）</label>
-      <input type="text" id="f_selectionPlan" placeholder="例: ES → WEBテスト(SPI) → GD" />
-    </div>
-    <details class="form-section">
-      <summary>マイページ情報（URL・ID・パスワード）</summary>
+    <details class="form-section" id="mypageSection">
+      <summary>マイページ（URL・ID・パスワード）<span id="mypageSummary" class="sum-note"></span></summary>
       <div class="field">
         <label for="f_mypageUrl">マイページURL</label>
-        <input type="url" id="f_mypageUrl" placeholder="https://..." />
+        <div class="pw-row">
+          <input type="url" id="f_mypageUrl" placeholder="https://..." inputmode="url" />
+          <button type="button" class="secondary icon" id="mypageOpenBtn">開く</button>
+        </div>
       </div>
       <div class="field">
         <label for="f_mypageId">マイページID</label>
-        <input type="text" id="f_mypageId" />
+        <div class="pw-row">
+          <input type="text" id="f_mypageId" autocapitalize="off" spellcheck="false" />
+          <button type="button" class="secondary icon" id="idCopyBtn">コピー</button>
+        </div>
       </div>
       <div class="field">
         <label for="f_mypagePassword">パスワード</label>
@@ -892,34 +888,59 @@
         <div class="pw-note" id="pwNote"></div>
       </div>
     </details>
-    <div class="field" style="margin-top:10px">
-      <label for="f_reading">よみ・別の呼び方（検索用・空欄でOK）</label>
-      <input type="text" id="f_reading" placeholder="検索で出ないときだけ。例: にってつ、NSSOL" />
-    </div>
-    <div class="field">
+    <div class="field" style="margin-top:12px">
       <label for="f_memo">メモ</label>
-      <textarea id="f_memo" placeholder="準備事項、面接官、ESの内容など（Ctrl+V でクリップボードの画像を貼り付け可）"></textarea>
-    </div>
-    <div class="field">
-      <label>画像（ESスクショ・面接メモ写真など）</label>
-      <div id="imageEditor" class="image-editor"></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
-        <button type="button" class="secondary icon" id="imageAddBtn">📎 画像を選択</button>
-        <button type="button" class="secondary icon" id="imagePasteBtn" title="クリップボードに画像があれば貼り付け">📋 貼り付け</button>
-      </div>
-      <input type="file" id="imageFileInput" accept="image/*" multiple style="display:none" />
-    </div>
-    <div class="field">
-      <label>選考の振り返り（手応え・反省）</label>
-      <div id="reviewEditor"></div>
-      <button type="button" class="secondary icon" id="reviewAddBtn" style="margin-top:6px;">＋ 振り返りを追加</button>
+      <textarea id="f_memo" placeholder="準備すること、面接官、気づいたことなど（画像も貼り付けできます）"></textarea>
     </div>
     <div id="plusSection" style="display:none"></div>
+    <details class="form-section" id="detailSection">
+      <summary>くわしく（業界・志望度・選考の流れ・画像・振り返り）</summary>
+      <div class="field-row">
+        <div class="field">
+          <label for="f_industry">業界</label>
+          <input type="text" id="f_industry" list="industryList" placeholder="会社名から自動で入ります" />
+          <datalist id="industryList"></datalist>
+        </div>
+        <div class="field">
+          <label for="f_priority">志望度</label>
+          <select id="f_priority">
+            <option value="">未設定</option>
+            <option value="S">S：即内定承諾</option>
+            <option value="A">A：是非入社したい</option>
+            <option value="B">B：興味あり</option>
+            <option value="C">C：リスクヘッジ</option>
+            <option value="D">D：希望せず</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="f_selectionPlan">選考の流れ（ES→SPI→GD など）</label>
+        <input type="text" id="f_selectionPlan" placeholder="例: ES → WEBテスト(SPI) → GD" />
+      </div>
+      <div class="field">
+        <label for="f_reading">よみ・別の呼び方（検索で出ないときだけ）</label>
+        <input type="text" id="f_reading" placeholder="例: にってつ、NSSOL" />
+      </div>
+      <div class="field">
+        <label>画像（ESスクショ・面接メモ写真など）</label>
+        <div id="imageEditor" class="image-editor"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+          <button type="button" class="secondary icon" id="imageAddBtn">📎 画像を選択</button>
+          <button type="button" class="secondary icon" id="imagePasteBtn" title="クリップボードに画像があれば貼り付け">📋 貼り付け</button>
+        </div>
+        <input type="file" id="imageFileInput" accept="image/*" multiple style="display:none" />
+      </div>
+      <div class="field">
+        <label>選考の振り返り（手応え・反省）</label>
+        <div id="reviewEditor"></div>
+        <button type="button" class="secondary icon" id="reviewAddBtn" style="margin-top:6px;">＋ 振り返りを追加</button>
+      </div>
+    </details>
     <button type="button" class="secondary" id="siblingAddBtn" style="display:none;width:100%;margin-top:10px;">＋ この会社で別の応募を追加(併願:別コース・本選考など)</button>
-    <div class="modal-actions">
+    <div class="modal-actions sticky-actions">
       <button class="secondary danger" id="deleteBtn" style="display:none">削除</button>
       <div class="right">
-        <button class="secondary" id="cancelBtn">キャンセル</button>
+        <button class="secondary" id="cancelBtn">やめる</button>
         <button id="saveBtn">保存</button>
       </div>
     </div>
@@ -1240,7 +1261,22 @@
           pushUp[kind] = true;
         } else {
           if (cloudHasBase64(raw)) needMigrate[kind] = true;   // legacy images to move into Storage
-          setKind(kind, await fromCloudList(raw));
+          // つながる前(電波なし・起動直後)に端末で直したカードは、クラウドの内容で消さずに残して送る
+          const localBefore = listForKind(kind).slice();
+          const cloudList = await fromCloudList(raw);
+          if (dirty[kind] && localEditSince) {
+            const del = deletedIds();
+            const byId = new Map(cloudList.map((c, i) => [c.id, i]));
+            for (const loc of localBefore) {
+              if ((loc.updatedAt || 0) < localEditSince) continue;
+              const i = byId.get(loc.id);
+              if (i === undefined) cloudList.push(loc);
+              else if ((loc.updatedAt || 0) > (cloudList[i].updatedAt || 0)) cloudList[i] = { ...loc, images: cloudList[i].images };
+            }
+            for (let i = cloudList.length - 1; i >= 0; i--) if (del.has(cloudList[i].id) && !localBefore.some(l => l.id === cloudList[i].id)) cloudList.splice(i, 1);
+            pushUp[kind] = true;
+          }
+          setKind(kind, cloudList);
         }
       } else {
         const seed = await toCloudList(listForKind(kind));
@@ -1316,14 +1352,28 @@
       }
     }
     try { await itemsApi("update", { id: rowId[kind], data: { list: payload } }); }
-    catch (error) { console.warn("cloud push", kind, error); try { showToast("同期エラー: " + (error.message === "bad key" ? "合言葉がちがいます" : error.message)); } catch (_) {} return; }
+    catch (error) {
+      console.warn("cloud push", kind, error);
+      uxSyncSafe("err");
+      // 電波が戻ったら・少したったら、自動で送り直す(端末には保存済み)
+      if (error.message !== "bad key") { clearTimeout(pushTimer[kind]); pushTimer[kind] = setTimeout(() => cloudPush(kind), 20000); }
+      else try { showToast("同期エラー: 合言葉がちがいます(その他→合言葉を入れ直す)"); } catch (_) {}
+      return;
+    }
     dirty[kind] = false;
+    if (!dirty.selection && !dirty.favored) uxSyncSafe("ok");
   }
+  function uxSyncSafe(s) { try { if (typeof uxSync === "function") uxSync(s); } catch (_) {} }
+  // 合言葉で同期を始める前に端末で直した時刻(つながったときに、その後の変更をクラウドへ足すため)
+  let localEditSince = 0;
   function scheduleCloudPush(kind) {
     dirty[kind] = true;
+    if (!booted) { if (!localEditSince) localEditSince = Date.now() - 1000; uxSyncSafe("local"); return; }
+    uxSyncSafe("busy");
     if (pushTimer[kind]) clearTimeout(pushTimer[kind]);
     pushTimer[kind] = setTimeout(() => cloudPush(kind), 500);
   }
+  window.addEventListener("online", () => { ["selection", "favored"].forEach(k => { if (booted && dirty[k]) cloudPush(k); }); });
   async function cloudRefresh() {
     if (!sb || !booted || !cloudUser) return;
     if (document.querySelector(".modal-backdrop.open")) return;
@@ -1675,14 +1725,16 @@
   let entries = loadAndMigrate();
   let favoredEntries = loadFavored();
   let currentTab = "main";
-  let filters = { search: "", industry: "", phase: "", perkType: "", source: "" };
+  let filters = { search: "", industry: "", phase: "", perkType: "", source: "",
+    view: (() => { try { return localStorage.getItem("shukatsu:view:list") || "live"; } catch { return "live"; } })() };
   let sortBy = "deadline";
   let showArchive = false;
   // 一覧の見やすさ(端末に覚えておく)
   const ACTIVE_PHASES = ["ES", "IS選考中", "インターン通過", "一次", "二次", "最終"];
   function viewPref(k) { try { return localStorage.getItem("shukatsu:view:" + k) === "1"; } catch { return false; } }
   function setViewPref(k, v) { try { localStorage.setItem("shukatsu:view:" + k, v ? "1" : "0"); } catch {} }
-  let compactView = viewPref("compact");
+  // 会社が多いので、まだ選んでいなければ1行表示から
+  let compactView = (() => { try { return localStorage.getItem("shukatsu:view:compact") === null ? true : viewPref("compact"); } catch { return true; } })();
   let quickSoon = false;
   let quickActive = false;
   let selectionMode = false;
@@ -1878,7 +1930,8 @@
   }
   // 時刻セレクト（時のみ、00分固定）
   function buildHourOptions() {
-    let opts = '<option value="">--時--</option>';
+    // よく使う締切の時刻(23:59・正午)を上に。そのあと1時間きざみ
+    let opts = '<option value="">時刻なし</option><option value="23:59">23:59</option><option value="12:00">12:00</option>';
     for (let h = 0; h < 24; h++) {
       const v = `${String(h).padStart(2, "0")}:00`;
       opts += `<option value="${v}">${h}時</option>`;
@@ -1945,28 +1998,28 @@
     }
     return { cls: dayChipClass(d), text: dayChipText(d) };
   }
+  // 一覧の見方(上のチップ)。いちばん使う「選考中」「締切が近い」を1回押すだけで出せるようにする
+  const VIEW_DEFS = [
+    { key: "live",   label: "進行中",     test: e => !phaseByKey[e.phase]?.done || e.phase === "IS落ち" },
+    { key: "active", label: "選考中",     test: e => ACTIVE_PHASES.includes(e.phase) },
+    { key: "soon",   label: "締切7日以内", test: e => { const d = effectiveDeadline(e); return d !== null && d <= Date.now() + 8 * 86400000 && !phaseByKey[e.phase]?.done; } },
+    { key: "entry",  label: "エントリーだけ", test: e => e.phase === "エントリー" },
+    { key: "done",   label: "終わった",   test: e => !!phaseByKey[e.phase]?.done },
+    { key: "all",    label: "すべて",     test: () => true },
+  ];
+  function viewTest(key) { return (VIEW_DEFS.find(v => v.key === key) || VIEW_DEFS[0]).test; }
   function renderStats() {
     const el = document.getElementById("stats");
-    const counts = Object.fromEntries(PHASES.map(p => [p.key, 0]));
-    entries.forEach(e => { if (counts[e.phase] !== undefined) counts[e.phase]++; });
-    const phaseCells = PHASES.map(p => `
-      <div class="stat ${filters.phase === p.key ? 'active' : ''}" data-phase="${p.key}" style="border-top:4px solid ${p.color}">
-        <div class="stat-count">${counts[p.key]}</div>
-        <div class="stat-label"><span class="stat-mark" style="color:${p.color}">${p.mark}</span>${p.label}</div>
-      </div>
-    `).join("");
-    const allCell = `
-      <div class="stat stat-all ${filters.phase === '' ? 'active' : ''}" data-phase="">
-        <div class="stat-count">${entries.length}</div>
-        <div class="stat-label"><span class="stat-dot" style="background:linear-gradient(90deg,#3b82f6,#8b5cf6,#10b981)"></span>すべて</div>
-      </div>
-    `;
-    el.innerHTML = phaseCells + allCell;
-    el.querySelectorAll(".stat").forEach(node => {
+    el.innerHTML = VIEW_DEFS.map(v => {
+      const n = entries.filter(v.test).length;
+      return `<button type="button" class="view-chip ${filters.view === v.key && !filters.phase ? "on" : ""}" data-view="${v.key}">${v.label}<b>${n}</b></button>`;
+    }).join("") + (filters.phase ? `<button type="button" class="view-chip on" data-view="__clearPhase">${escapeHtml(phaseByKey[filters.phase]?.label || filters.phase)} ✕</button>` : "");
+    el.querySelectorAll(".view-chip").forEach(node => {
       node.addEventListener("click", () => {
-        const phase = node.dataset.phase;
-        filters.phase = (filters.phase === phase || phase === "") ? "" : phase;
-        document.getElementById("phaseFilter").value = filters.phase;
+        if (node.dataset.view !== "__clearPhase") filters.view = node.dataset.view;
+        filters.phase = "";
+        document.getElementById("phaseFilter").value = "";
+        try { localStorage.setItem("shukatsu:view:list", filters.view); } catch {}
         renderAll();
       });
     });
@@ -2002,11 +2055,8 @@
     if (q) items = companySearch.filter(items, q, e => e.company, e => e.reading);
     if (filters.industry) items = items.filter(e => e.industry === filters.industry);
     if (filters.phase) items = items.filter(e => e.phase === filters.phase);
-    // 検索中は終わった会社も出す。完了フェーズ（内定/不合格/辞退）は通常非表示。ただしそのフェーズで絞り込み中、
-    // または「締切過ぎ・完了を表示」ONのときは表示する。IS落ちは本選考につながるのでいつも出す。
-    if (!showArchive && !filters.phase && !q) {
-      items = items.filter(e => !phaseByKey[e.phase]?.done || e.phase === "IS落ち");
-    }
+    // 検索中は終わった会社も出す。ふだんは上のチップ(進行中・選考中・締切7日以内…)で絞る
+    if (!filters.phase && !q) items = items.filter(viewTest(showArchive ? "all" : filters.view));
     if (quickSoon) {
       const lim = Date.now() + 8 * 86400000;
       items = items.filter(e => { const d = effectiveDeadline(e); return d !== null && d <= lim && !phaseByKey[e.phase]?.done; });
@@ -2024,6 +2074,8 @@
         return (a.company || "").localeCompare(b.company || "", "ja");
       } else if (sortBy === "created") {
         return (b.createdAt||0) - (a.createdAt||0);
+      } else if (sortBy === "updated") {
+        return (b.updatedAt||0) - (a.updatedAt||0);
       }
       const da = effectiveDeadline(a);
       const db = effectiveDeadline(b);
@@ -2036,8 +2088,11 @@
       list.innerHTML = `
         <div class="empty">
           <div class="empty-emoji">📋</div>
-          <div>${entries.length === 0 ? "「＋ 追加」または「📧」ボタンで企業を登録しましょう" : "条件に合う企業がありません"}</div>
+          <div>${q ? `「${escapeHtml(q)}」は登録されていません` : entries.length === 0 ? "下の「＋」から会社を登録しましょう" : "この見方に当てはまる会社はありません"}</div>
+          ${q ? `<button type="button" style="margin-top:12px" data-add-from-search>＋ 「${escapeHtml(q)}」を追加する</button>` : ""}
         </div>`;
+      const addBtn = list.querySelector("[data-add-from-search]");
+      if (addBtn) addBtn.addEventListener("click", () => openModal(null, { company: q, industry: guessIndustry(q), phase: "エントリー" }));
       updateSelectionBar();
       return;
     }
@@ -2060,9 +2115,11 @@
         renderList();
       });
     });
-    list.querySelectorAll(".card.compact").forEach(c => {
+    // カードのどこを押しても開く(ボタン・リンク・画像・文字の選択中は除く)
+    list.querySelectorAll(".card[data-id]").forEach(c => {
       c.addEventListener("click", (ev) => {
-        if (ev.target.closest("button,a,input,[data-plus-open]")) return;
+        if (ev.target.closest("button,a,input,img,[data-plus-open]")) return;
+        if (String(window.getSelection && window.getSelection()) !== "") return;
         if (!selectionMode) openModal(c.dataset.id);
       });
     });
@@ -2138,9 +2195,10 @@
     return `<div class="card compact ${urg}${follow ? " sib-follow" : ""}${selectionMode && selectedIds.has(e.id) ? " selected" : ""}" data-id="${e.id}">
       ${checkbox}
       <div class="compact-row">
-        <span class="phase-badge" style="background:${phase.color}">${phase.mark} ${phase.label}</span>
+        <button type="button" class="phase-badge phase-btn" data-phase-sheet="${e.id}" style="background:${phase.color}" title="押すとフェーズを変えられます">${phase.mark} ${phase.label}</button>
         <span class="compact-name">${escapeHtml(e.company || "(無題)")}${e.program ? `<small>${escapeHtml(e.program)}</small>` : ""}</span>
         ${due ? `<span class="compact-due">${escapeHtml(due.text)}</span><span class="days-left ${due.chip.cls}">${escapeHtml(due.chip.text)}</span>` : ""}
+        ${e.mypageUrl || e.mypageId ? `<button type="button" class="key-btn" data-mypage-sheet="${e.id}" title="マイページ・ID・PW">🔑</button>` : ""}
       </div>
     </div>`;
   }
@@ -2275,7 +2333,7 @@
             </div>
           </div>
           <div class="card-meta">
-            <span class="phase-badge" style="background:${phase.color}">${phase.mark} ${phase.label}</span>
+            <button type="button" class="phase-badge phase-btn" data-phase-sheet="${e.id}" style="background:${phase.color}" title="押すとフェーズを変えられます">${phase.mark} ${phase.label} ▾</button>
             ${priBadge}
           </div>
           ${planHtml}
@@ -2293,14 +2351,18 @@
     document.getElementById("emailBtn").style.display = currentTab === "main" ? "" : "none";
     document.getElementById("bulkPerkBtn").style.display = currentTab === "favored" ? "" : "none";
     document.getElementById("scrshotBtn").style.display = currentTab === "favored" ? "" : "none";
-    const isEs = currentTab === "es";
-    ["stats", "mainFilters", "list"].forEach(id => { document.getElementById(id).style.display = isEs ? "none" : ""; });
+    document.getElementById("emailBtn").style.display = "none";
+    const isEs = currentTab === "es", isTodo = currentTab === "todo";
+    ["stats", "mainFilters", "list"].forEach(id => { document.getElementById(id).style.display = isEs || isTodo ? "none" : ""; });
     // 検索中は結果が検索欄のすぐ下に出るように、集計は隠す
     if (currentTab === "main" && filters.search.trim()) document.getElementById("stats").style.display = "none";
-    document.getElementById("searchInput").placeholder = isEs ? "🔍 企業名・設問・本文で検索" : "🔍 企業名で検索";
+    document.getElementById("searchInput").placeholder = isEs ? "🔍 企業名・設問・本文で検索" : "🔍 会社をさがす(ひらがな・ローマ字でも)";
     document.getElementById("esView").style.display = isEs ? "" : "none";
     if (typeof plusRenderUpcoming === "function") plusRenderUpcoming();
-    if (isEs) {
+    if (typeof uxAfterRender === "function") uxAfterRender();
+    if (isTodo) {
+      // やることの中身は plusRenderUpcoming が描く
+    } else if (isEs) {
       if (typeof plusRenderEsTab === "function") plusRenderEsTab();
     } else if (currentTab === "main") {
       renderStats();
@@ -2522,7 +2584,7 @@
     editingId = id || null;
     const e = id ? entries.find(x => x.id === id) : null;
     const data = e || prefill || {};
-    document.getElementById("modalTitle").textContent = e ? "編集" : (prefill ? "メールから追加（確認）" : "新規追加");
+    document.getElementById("modalTitle").textContent = e ? (e.company || "編集") : (prefill && prefill.mypageUrl ? "メールから追加（確認）" : "会社を追加");
     document.getElementById("f_company").value        = data.company  || "";
     document.getElementById("f_program").value         = data.program  || "";
     document.getElementById("f_industry").value       = data.industry || "";
@@ -2549,14 +2611,53 @@
     document.getElementById("deleteBtn").style.display = e ? "" : "none";
     document.getElementById("siblingAddBtn").style.display = e ? "" : "none";
     if (typeof plusRenderModalSection === "function") plusRenderModalSection(e ? e.id : null);
-    const det = document.querySelector(".form-section");
-    det.open = true;
+    // マイページ欄は、入っていればたたんで1行の要約だけ、空なら開いておく
+    const hasMypage = !!(data.mypageUrl || data.mypageId || (e && plusPwOf(e)));
+    document.getElementById("mypageSection").open = !hasMypage;
+    document.getElementById("mypageSummary").textContent = hasMypage
+      ? [data.mypageId ? "ID " + data.mypageId : "", data.mypageUrl ? "URLあり" : "", e && plusPwOf(e) ? "PWあり" : ""].filter(Boolean).join("・") : "";
+    // くわしく欄は、何か入っているときだけ開く
+    document.getElementById("detailSection").open = !!(data.selectionPlan || (data.images || []).length || (data.reviews || []).length || data.priority);
+    if (typeof uxRenderPhaseChips === "function") uxRenderPhaseChips();
+    if (typeof uxDupHint === "function") uxDupHint();
     document.getElementById("modal").classList.add("open");
-    setTimeout(() => document.getElementById("f_company").focus(), 50);
+    document.getElementById("modal").querySelector(".modal").scrollTop = 0;
+    modalSnapshot = modalFormState();
+    if (typeof uxPushBack === "function") uxPushBack("modal");
+    // 新しく足すときだけ会社名に入る(既存のカードを開いたときにキーボードが出ないように)
+    if (!e) setTimeout(() => document.getElementById(data.company ? "f_program" : "f_company").focus(), 50);
+  }
+  // 開いたときの中身。閉じるときに比べて、変わっていれば自動で保存する
+  let modalSnapshot = "";
+  function modalFormState() {
+    const ids = ["f_company","f_program","f_industry","f_phase","f_priority","f_deadline","f_deadlineTime","f_webDeadline","f_webDeadlineTime","f_webMethod","f_otherLabel","f_otherDeadline","f_otherDeadlineTime","f_mypageUrl","f_mypageId","f_mypagePassword","f_reading","f_selectionPlan","f_memo"];
+    return JSON.stringify([ids.map(id => document.getElementById(id).value), currentImages, currentReviews]);
   }
   function closeModal() {
     document.getElementById("modal").classList.remove("open");
     editingId = null;
+    modalSnapshot = "";
+  }
+  // 「やめる」・外側を押す・戻るボタン:書き換えていたら保存してから閉じる(うっかり消えないように)
+  function requestCloseModal(discard) {
+    const changed = modalSnapshot && modalFormState() !== modalSnapshot;
+    if (!changed) { closeModal(); return; }
+    if (discard) {
+      if (confirm("書き換えた内容を保存せずに閉じますか?\n(保存するなら「キャンセル」→「保存」)")) closeModal();
+      return;
+    }
+    const name = document.getElementById("f_company").value.trim();
+    if (!name) {
+      if (confirm("企業名が空なので保存できません。閉じますか?")) closeModal();
+      return;
+    }
+    // 新しく足す途中なら、うっかり増やさないように聞く
+    if (!editingId) {
+      if (confirm(`「${name}」を追加しますか?
+[OK] 追加する / [キャンセル] 追加せずに閉じる`)) saveFromModal(); else closeModal();
+      return;
+    }
+    saveFromModal();
   }
   function normalizeCompanyName(name) {
     return String(name || "")
@@ -2679,12 +2780,20 @@
   }
   function deleteFromModal() {
     if (!editingId) return;
-    if (!confirm("この企業を削除しますか？")) return;
-    rememberDeleted([editingId]);
-    entries = entries.filter(x => x.id !== editingId);
+    // 確認は出さず、すぐ消して「元に戻す」を出す
+    const id = editingId;
+    const removed = entries.find(x => x.id === id);
+    const pos = entries.findIndex(x => x.id === id);
+    rememberDeleted([id]);
+    entries = entries.filter(x => x.id !== id);
     saveEntries();
     closeModal();
     renderAll();
+    if (removed && typeof uxToast === "function") uxToast(`${removed.company} を消しました`, "元に戻す", () => {
+      try { const s = deletedIds(); s.delete(id); localStorage.setItem(DELETED_KEY, JSON.stringify(Array.from(s))); } catch {}
+      entries.splice(Math.max(0, pos), 0, { ...removed, updatedAt: Date.now() });
+      saveEntries(); renderAll();
+    });
   }
   function extractMypageUrl(text) {
     const urlMatches = [...text.matchAll(/https?:\/\/[^\s\n\r<>「」【】"'）)]+/g)].map(m => m[0]);
@@ -3030,19 +3139,17 @@
         const data = JSON.parse(reader.result);
         if (!Array.isArray(data)) throw new Error("配列ではありません");
         const cleaned = data.filter(x => x && typeof x === "object" && x.company).map(normalizeEntry);
-        const mode = confirm(`${cleaned.length}件を読み込みます。\n[OK] 既存データに追加 / [キャンセル] 既存を置き換え`);
-        if (mode) {
-          const existingIds = new Set(entries.map(e => e.id));
-          cleaned.forEach(c => {
-            if (!existingIds.has(c.id)) entries.push(c);
-            else entries.push({ ...c, id: uid() });
-          });
-        } else {
-          entries = cleaned;
-        }
+        // 今のデータは消さない。無いカードは足し、同じカードは新しい方を残す
+        let added = 0, updated = 0;
+        cleaned.forEach(c => {
+          const i = entries.findIndex(e => e.id === c.id);
+          if (i < 0) { entries.push(c); added++; }
+          else if ((c.updatedAt || 0) > (entries[i].updatedAt || 0)) { entries[i] = c; updated++; }
+        });
+        if (!confirm(`控えの${cleaned.length}件のうち、${added}件を足し、${updated}件を新しい内容にします。よいですか?\n(今あるカードは消えません)`)) { entries = loadAndMigrate(); renderAll(); return; }
         saveEntries();
         renderAll();
-        showToast("読み込みが完了しました");
+        showToast(`足しました(追加${added}・更新${updated})`);
       } catch (e) {
         alert("読み込みに失敗しました: " + e.message);
       }
@@ -3583,10 +3690,13 @@
     });
   });
   document.getElementById("addBtn").addEventListener("click", () => {
-    if (currentTab === "main") openModal(null);
-    else if (currentTab === "es") plusOpenEsModal(null);
-    else openFavoredModal(null);
+    if (currentTab === "es") plusOpenEsModal(null);
+    else if (currentTab === "favored") openFavoredModal(null);
+    else openModal(null);
   });
+  document.getElementById("navAddBtn").addEventListener("click", () => document.getElementById("addBtn").click());
+  document.getElementById("navMenuBtn").addEventListener("click", (ev) => { ev.stopPropagation(); document.getElementById("menu").classList.toggle("open"); });
+  document.getElementById("menuEmailBtn").addEventListener("click", () => { document.getElementById("menu").classList.remove("open"); openEmailModal(); });
   document.getElementById("bulkPerkBtn").addEventListener("click", () => openBatchModal(""));
   document.getElementById("scrshotBtn").addEventListener("click", () => openOcrModal());
   document.getElementById("ocrCancelBtn").addEventListener("click", closeOcrModal);
@@ -3689,11 +3799,12 @@
     renderAll();
     showToast(showArchive ? "締切過ぎ・完了を表示" : "通常表示に戻しました");
   });
-  document.getElementById("cancelBtn").addEventListener("click", closeModal);
+  document.getElementById("cancelBtn").addEventListener("click", () => requestCloseModal(true));
+  document.getElementById("modalCloseX").addEventListener("click", () => requestCloseModal(false));
   document.getElementById("saveBtn").addEventListener("click", saveFromModal);
   document.getElementById("deleteBtn").addEventListener("click", deleteFromModal);
   document.getElementById("modal").addEventListener("click", (e) => {
-    if (e.target.id === "modal") closeModal();
+    if (e.target.id === "modal") requestCloseModal(false);
   });
   document.getElementById("reviewAddBtn").addEventListener("click", () => {
     currentReviews.push({ id: uid(), stage: "", date: todayStr(), feel: "", note: "" });
@@ -3797,6 +3908,7 @@
   });
   document.getElementById("searchInput").addEventListener("input", (e) => {
     filters.search = e.target.value;
+    if (currentTab === "todo" && filters.search.trim()) currentTab = "main";   // やることの画面で打ったら会社の一覧で探す
     if (currentTab === "es") { if (plusEsView !== "es" && plusEsView !== "company") plusEsView = "es"; renderAll(); }
     else if (currentTab === "main") renderAll();
     else renderFavoredList();
@@ -3825,6 +3937,12 @@
   document.getElementById("quickSoon").addEventListener("click", () => { quickSoon = !quickSoon; syncQuickChips(); renderList(); });
   document.getElementById("quickActive").addEventListener("click", () => { quickActive = !quickActive; syncQuickChips(); renderList(); });
   document.getElementById("compactToggle").addEventListener("click", () => { compactView = !compactView; setViewPref("compact", compactView); syncQuickChips(); renderList(); });
+  document.getElementById("moreFilterBtn").addEventListener("click", () => {
+    const box = document.getElementById("moreFilters");
+    const show = box.style.display === "none";
+    box.style.display = show ? "" : "none";
+    document.getElementById("moreFilterBtn").classList.toggle("on", show);
+  });
   document.getElementById("sortBy").addEventListener("change", (e) => {
     sortBy = e.target.value;
     if (currentTab === "main") renderList(); else renderFavoredList();
@@ -3933,15 +4051,28 @@
         if (lbl) lbl.textContent = session.user.email || "";
         if (!booted && !booting) {
           booting = true;
-          overlay.style.display = "flex";
+          // 端末に控えがあれば、待たせずにそれを見せて、裏で同期する
+          const hasLocal = entries.length > 0;
+          if (!hasLocal) overlay.style.display = "flex";
+          uxSyncSafe("busy");
+          const bar = document.getElementById("offlineBar");
           try {
             await cloudBoot();
             overlay.style.display = "none";
+            bar.style.display = "none";
+            uxSyncSafe(dirty.selection ? "busy" : "ok");
           } catch (e) {
             console.warn("boot error", e);
             if (e.message === "bad key") { booting = false; askKey(true); return; }
-            // Do NOT reveal the app (booted stays false) so we never overwrite cloud with empty.
-            overlay.innerHTML = '<div style="text-align:center;font-family:system-ui,sans-serif;color:#dc2626;font-size:14px;line-height:1.8;padding:24px;">同期に失敗しました。<br>通信環境を確認して再読み込みしてください。<br><button onclick="location.reload()" style="margin-top:14px;padding:9px 20px;border:1px solid #dc2626;border-radius:8px;background:#fff;color:#dc2626;font-weight:700;cursor:pointer;">再読み込み</button></div>';
+            // booted は false のまま(空のデータでクラウドを上書きしない)。直したものは端末に残り、つながったら足して送る
+            if (hasLocal) {
+              overlay.style.display = "none";
+              bar.style.display = "";
+              bar.textContent = "電波が弱いので、この端末の控えを表示しています。直した分は端末に残り、つながったら自動で同期します。";
+              uxSyncSafe("local");
+            } else {
+              overlay.innerHTML = '<div style="text-align:center;font-family:system-ui,sans-serif;color:#dc2626;font-size:14px;line-height:1.8;padding:24px;">データを読み込めませんでした。<br>電波を確かめてください(つながると自動でやり直します)。<br><button onclick="location.reload()" style="margin-top:14px;padding:9px 20px;border:1px solid #dc2626;border-radius:8px;background:#fff;color:#dc2626;font-weight:700;cursor:pointer;">再読み込み</button></div>';
+            }
           } finally {
             booting = false;
           }
@@ -3965,25 +4096,24 @@
     }, 0);
 
     // Pull latest whenever the app regains focus / comes online / periodically
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) cloudRefresh(); });
+    // まだ同期が始まっていない(電波なしで開いた)ときは、つながったらやり直す
+    const retryBoot = () => { if (!booted && !booting && itemsKey()) onSession({ user: { id: LOCAL_USER_ID, email: "" } }).then(() => { if (booted && typeof plusLoad === "function") plusLoad(true); }); };
+    setInterval(() => { if (!document.hidden) retryBoot(); }, 30000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) { retryBoot(); cloudRefresh(); } });
     window.addEventListener("focus", () => cloudRefresh());
-    window.addEventListener("online", () => cloudRefresh());
+    window.addEventListener("online", () => { retryBoot(); cloudRefresh(); if (typeof plusLoad === "function") plusLoad(true); });
     setInterval(() => { if (!document.hidden) cloudRefresh(); }, 45000);
 
 
-    // A cache (service worker) caused stale versions during setup. Remove it and
-    // clear caches so the app always loads the latest code from the network.
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.getRegistrations()
-        .then(rs => rs.forEach(r => r.unregister())).catch(() => {});
-    }
-    if (window.caches && caches.keys) {
-      caches.keys().then(ks => ks.forEach(k => caches.delete(k))).catch(() => {});
+    // 電波がなくても開けるように、画面の部品を控えておく(sw.js)。いつもネットを先に見るので古い版は出ない
+    if ("serviceWorker" in navigator && location.protocol === "https:") {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
     }
   })();
 </script>
 <script src="company-search.js?v=20261127"></script>
-<script src="shukatsu-plus.js?v=20261127b"></script>
+<script src="shukatsu-plus.js?v=20261207"></script>
 <script src="es-builder.js?v=20261127"></script>
+<script src="shukatsu-ux.js?v=20261207"></script>
 </body>
 </html>

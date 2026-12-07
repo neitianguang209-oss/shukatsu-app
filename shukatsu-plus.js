@@ -245,6 +245,7 @@ function plusCheckItems() {
 }
 function plusDueRowHtml(x, extra) {
   const chip = plusChip(x.due_at);
+  if (chip && x.kind === "予定") chip.text = chip.text.replace("受付終了", "終了").replace("締切終了", "終了");
   const e = x.card ? x.e : entries.find(y => plusMatch(x, y));
   const rowKey = x.card ? x.key : String(x.id);
   const btn = x.card ? `<button class="plus-check" data-card-done="${escapeHtml(x.key)}" title="済みにする">✓</button>`
@@ -353,7 +354,7 @@ function plusRenderUpcoming() {
   plusShowBuilderView();
   const el = document.getElementById("plusUpcoming");
   if (!el) return;
-  if (currentTab !== "main" || filters.search.trim()) { el.innerHTML = ""; return; }
+  if (currentTab !== "todo" || filters.search.trim()) { el.innerHTML = ""; return; }
   if (!plusReady) { el.innerHTML = plusError === "nokey" ? plusKeyBannerHtml() : ""; return; }
   const limit = Date.now() + 14 * 86400000;
   const today0 = new Date(); today0.setHours(0, 0, 0, 0);
@@ -363,14 +364,30 @@ function plusRenderUpcoming() {
   const waitingQ = plus.queue.filter(q => q.status === "待ち");
   const checkHtml = plusCheckPanelHtml();
   const blockHtml = plusBlockPanelHtml();
-  if (!items.length && !waitingQ.length) { el.innerHTML = checkHtml + blockHtml; return; }
-  const expanded = el.dataset.expanded === "1";
-  const shown = expanded ? items : items.slice(0, 6);
+  if (!items.length && !waitingQ.length) {
+    el.innerHTML = checkHtml + `<div class="plus-panel"><div class="todo-empty">2週間以内の締切・予定はありません 🎉<br><small>メールや連絡のスクショをClaudeに貼ると、ここに出ます</small></div></div>` + blockHtml;
+    return;
+  }
+  // 日ごとに見出しを付ける(今日・明日・曜日つきの日付)
+  const dayKey = x => (plusJst(x.due_at) || {}).date || "";
+  const todayKey = plusJst(new Date().toISOString()).date;
+  const tmr = new Date(Date.now() + 86400000); const tmrKey = plusJst(tmr.toISOString()).date;
+  let lastDay = "";
+  const rows = items.map(x => {
+    const k = dayKey(x);
+    let head = "";
+    if (k !== lastDay) {
+      lastDay = k;
+      const label = k === todayKey ? "今日" : k === tmrKey ? "明日" : plusDueText(plusToIso(k, ""));
+      head = `<div class="todo-day ${k === todayKey ? "late" : ""}">${escapeHtml(label)}</div>`;
+    }
+    return head + plusDueRowHtml(x);
+  }).join("");
   el.innerHTML = checkHtml + `
     <div class="plus-panel">
       <div class="plus-panel-head">これから2週間の締切・予定<span>${items.length}件</span></div>
-      ${shown.map(x => plusDueRowHtml(x)).join("")}
-      ${items.length > 6 ? `<button class="plus-more" data-plus-more>${expanded ? "たたむ" : `ほか${items.length - 6}件を見る`}</button>` : ""}
+      <div class="plus-muted">✓ を押すと済みになり、ToDo とリマインドも止まります。行を押すとマイページ・ID・PWをコピーできます。</div>
+      ${rows}
       ${waitingQ.length ? `<div class="plus-wait-line">⏳ Claudeの待ち ${waitingQ.length}件:${waitingQ.slice(0, 4).map(q => `${escapeHtml(q.company)}(${escapeHtml(q.kind)})`).join("、")}${waitingQ.length > 4 ? " ほか" : ""}<br>パソコンで「就活やって」と言うと進みます</div>` : ""}
     </div>${blockHtml}`;
 }
@@ -1049,7 +1066,14 @@ function plusOpenBuilder(company, entryId, program, esRows) {
       });
       saveEntries();
       plusRerender();
-      showToast(ds.cardDone ? "済みにしました(リマインドも止まります)" : "このフェーズの間は出しません");
+      const undo = () => {
+        entries = entries.map(e => e.id !== id ? e : ds.cardDone
+          ? { ...e, doneDue: (e.doneDue || []).filter(s => s !== `${k}:${d}`), updatedAt: Date.now() }
+          : { ...e, nextOk: "", updatedAt: Date.now() });
+        saveEntries(); plusRerender();
+      };
+      if (typeof uxToast === "function") uxToast(ds.cardDone ? "済みにしました(リマインドも止まります)" : "このフェーズの間は出しません", "元に戻す", undo);
+      else showToast(ds.cardDone ? "済みにしました" : "このフェーズの間は出しません");
       return;
     }
     if (ds.plusOpen) { ev.stopPropagation(); openModal(ds.plusOpen); return; }
@@ -1071,7 +1095,12 @@ function plusOpenBuilder(company, entryId, program, esRows) {
     }
     if (ds.plusDone) {
       t.disabled = true;
-      try { await plusApi("update_log", { id: ds.plusDone, done: true }); const l = plus.log.find(x => x.id === ds.plusDone); if (l) l.done = true; plusRerender(); showToast("済みにしました"); }
+      try {
+        const id = ds.plusDone;
+        await plusApi("update_log", { id, done: true }); const l = plus.log.find(x => x.id === id); if (l) l.done = true; plusRerender();
+        const undo = async () => { try { await plusApi("update_log", { id, done: false }); if (l) l.done = false; plusRerender(); } catch (e) { showToast("戻せませんでした: " + e.message); } };
+        if (typeof uxToast === "function") uxToast("済みにしました", "元に戻す", undo); else showToast("済みにしました");
+      }
       catch (e) { t.disabled = false; showToast("できませんでした: " + e.message); }
       return;
     }
