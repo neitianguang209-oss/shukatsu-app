@@ -13,16 +13,22 @@
   <rect width="1024" height="1024" fill="#faf7f1"/>
   <g stroke-linecap="round" stroke-linejoin="round" transform="translate(512 512) scale(.86) translate(-512 -512)">
     <g filter="url(#wob)"><g>
-      <g fill="none" stroke="#7b706a" stroke-width="20"><path d="M420 440 V380 Q420 330 470 330 H554 Q604 330 604 380 V440"/></g>
-      <g fill="#faf7f1" stroke="#7b706a" stroke-width="26"><rect x="240" y="420" width="544" height="380" rx="80"/></g>
-      <g fill="none" stroke="#7b706a" stroke-width="20"><path d="M250 572 H774"/></g>
-      <g fill="#faf7f1" stroke="#7b706a" stroke-width="26"><rect x="462" y="534" width="100" height="78" rx="24"/></g>
+      <g fill="#faf7f1" stroke="#7b706a" stroke-width="26"><rect x="590" y="420" width="180" height="350" rx="10"/></g>
+      <g fill="#faf7f1" stroke="#7b706a" stroke-width="26"><rect x="580" y="478" width="128" height="36" rx="8"/><rect x="580" y="572" width="128" height="36" rx="8"/><rect x="580" y="666" width="128" height="36" rx="8"/></g>
+      <g fill="#faf7f1" stroke="#7b706a" stroke-width="26"><rect x="350" y="236" width="150" height="70" rx="10"/></g>
+      <g fill="#faf7f1" stroke="#7b706a" stroke-width="26"><rect x="290" y="300" width="300" height="470" rx="10"/></g>
+      <g fill="#faf7f1" stroke="#7b706a" stroke-width="26"><rect x="345" y="358" width="190" height="38" rx="8"/><rect x="345" y="436" width="190" height="38" rx="8"/><rect x="345" y="514" width="190" height="38" rx="8"/><rect x="345" y="592" width="190" height="38" rx="8"/></g>
+      <g fill="#faf7f1" stroke="#7b706a" stroke-width="26"><rect x="380" y="680" width="120" height="90" rx="8"/></g>
+      <g fill="none" stroke="#7b706a" stroke-width="20"><path d="M230 772 H800"/></g>
     </g></g>
     <g filter="url(#wob2)" opacity=".35" style="mix-blend-mode:multiply"><g>
-      <g fill="none" stroke="#7b706a" stroke-width="20"><path d="M420 440 V380 Q420 330 470 330 H554 Q604 330 604 380 V440"/></g>
-      <g fill="#faf7f1" stroke="#7b706a" stroke-width="26"><rect x="240" y="420" width="544" height="380" rx="80"/></g>
-      <g fill="none" stroke="#7b706a" stroke-width="20"><path d="M250 572 H774"/></g>
-      <g fill="#faf7f1" stroke="#7b706a" stroke-width="26"><rect x="462" y="534" width="100" height="78" rx="24"/></g>
+      <g fill="#faf7f1" stroke="#7b706a" stroke-width="26"><rect x="590" y="420" width="180" height="350" rx="10"/></g>
+      <g fill="#faf7f1" stroke="#7b706a" stroke-width="26"><rect x="580" y="478" width="128" height="36" rx="8"/><rect x="580" y="572" width="128" height="36" rx="8"/><rect x="580" y="666" width="128" height="36" rx="8"/></g>
+      <g fill="#faf7f1" stroke="#7b706a" stroke-width="26"><rect x="350" y="236" width="150" height="70" rx="10"/></g>
+      <g fill="#faf7f1" stroke="#7b706a" stroke-width="26"><rect x="290" y="300" width="300" height="470" rx="10"/></g>
+      <g fill="#faf7f1" stroke="#7b706a" stroke-width="26"><rect x="345" y="358" width="190" height="38" rx="8"/><rect x="345" y="436" width="190" height="38" rx="8"/><rect x="345" y="514" width="190" height="38" rx="8"/><rect x="345" y="592" width="190" height="38" rx="8"/></g>
+      <g fill="#faf7f1" stroke="#7b706a" stroke-width="26"><rect x="380" y="680" width="120" height="90" rx="8"/></g>
+      <g fill="none" stroke="#7b706a" stroke-width="20"><path d="M230 772 H800"/></g>
     </g></g>
   </g>
 </svg>
